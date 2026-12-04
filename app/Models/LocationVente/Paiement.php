@@ -23,6 +23,10 @@ class Paiement extends Model
 
     protected $table = 'location_vente_paiements';
 
+    public const STATUT_CONFIRME = 'confirme';
+
+    public const STATUT_EN_ATTENTE = 'en_attente';
+
     protected $fillable = [
         'contrat_id',
         'montant',
@@ -32,6 +36,7 @@ class Paiement extends Model
         'reference',
         'notes',
         'enregistre_par',
+        'statut_validation',
     ];
 
     protected function casts(): array
