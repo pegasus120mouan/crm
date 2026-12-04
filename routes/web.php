@@ -16,14 +16,14 @@ Route::get('/', [AuthController::class, 'showLoginForm'])->name('login');
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login.form');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 
-Route::middleware('crm.role:commercial,manager')->group(function () {
+Route::middleware('crm.role:commercial,manager,manager_admin')->group(function () {
     Route::get('/profil', [ProfileController::class, 'show'])->name('profil.show');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profil.update');
     Route::get('/profil/avatar', [AuthController::class, 'avatar'])->name('profil.avatar');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 
-Route::middleware('crm.role:manager')->prefix('manager')->name('manager.')->group(function () {
+Route::middleware('crm.role:manager,manager_admin')->prefix('manager')->name('manager.')->group(function () {
     Route::get('/dashboard', [ManagerDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/livreurs', [Manager\LivreurController::class, 'index'])->name('livreurs.index');

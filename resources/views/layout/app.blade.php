@@ -27,7 +27,7 @@
       if ($sessionUserName === '') {
         $sessionUserName = $sessionUser['login'] ?? 'Commercial';
       }
-      $estManager = ($sessionUser['role'] ?? null) === 'manager';
+      $estManager = \App\Models\Utilisateur::estRoleManager($sessionUser['role'] ?? null);
       $routeAccueil = \App\Models\Utilisateur::routeAccueil($sessionUser['role'] ?? null);
       $sessionAvatarUrl = asset('assets/img/avatars/1.png');
       $sessionUserId = (int) ($sessionUser['id'] ?? 0);

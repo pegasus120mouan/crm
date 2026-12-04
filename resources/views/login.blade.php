@@ -33,7 +33,7 @@
                 </a>
               </div>
               <h4 class="mb-1">Bienvenue sur votre espace</h4>
-              <p class="mb-6">Connectez-vous avec votre compte commercial ou manager</p>
+              <p class="mb-6">Connectez-vous avec votre compte commercial, manager ou manager admin</p>
 
               @if (session('success'))
                 <div class="alert alert-success" role="alert">{{ session('success') }}</div>

@@ -75,6 +75,19 @@ class ManagerAccessTest extends TestCase
             ->assertSessionHas('utilisateur.role', 'manager');
     }
 
+    public function test_manager_admin_can_log_in_and_lands_on_manager_dashboard(): void
+    {
+        $this->createUtilisateur(['login' => 'adminmanager', 'role' => 'manager_admin']);
+
+        $this->from('/')
+            ->post('/login', [
+                'login' => 'adminmanager',
+                'password' => 'secret',
+            ])
+            ->assertRedirect(route('manager.dashboard'))
+            ->assertSessionHas('utilisateur.role', 'manager_admin');
+    }
+
     public function test_disabled_manager_cannot_log_in(): void
     {
         $this->createUtilisateur(['login' => 'marc', 'role' => 'manager', 'statut_compte' => false]);

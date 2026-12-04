@@ -27,14 +27,21 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
+        $login = trim((string) $request->input('login'));
+        $password = (string) $request->input('password');
+
         $utilisateur = Utilisateur::query()
-            ->where('login', $request->input('login'))
-            ->where('password', hash('sha256', $request->input('password')))
+            ->where('login', $login)
+            ->where('password', hash('sha256', $password))
             ->first();
 
         if (! $utilisateur) {
+            $existe = Utilisateur::query()->where('login', $login)->exists();
+
             return back()->withErrors([
-                'login' => 'Login ou mot de passe incorrect.',
+                'login' => $existe
+                    ? 'Mot de passe incorrect.'
+                    : 'Login ou mot de passe incorrect.',
             ])->withInput();
         }
 
@@ -46,7 +53,7 @@ class AuthController extends Controller
 
         if (! in_array($utilisateur->role, Utilisateur::ROLES_CRM, true)) {
             return back()->withErrors([
-                'login' => 'Seuls les commerciaux et les managers peuvent se connecter à cet espace.',
+                'login' => 'Seuls les commerciaux, managers et managers admin peuvent se connecter à cet espace.',
             ])->withInput();
         }
 

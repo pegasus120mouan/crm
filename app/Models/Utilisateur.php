@@ -9,7 +9,14 @@ use Illuminate\Support\Facades\Storage;
 
 class Utilisateur extends Model
 {
-    public const ROLES_CRM = ['commercial', 'manager'];
+    public const ROLE_MANAGER = 'manager';
+
+    public const ROLE_MANAGER_ADMIN = 'manager_admin';
+
+    /** @var list<string> */
+    public const ROLES_MANAGER = [self::ROLE_MANAGER, self::ROLE_MANAGER_ADMIN];
+
+    public const ROLES_CRM = ['commercial', self::ROLE_MANAGER, self::ROLE_MANAGER_ADMIN];
 
     protected $table = 'utilisateurs';
 
@@ -85,9 +92,24 @@ class Utilisateur extends Model
         return $query->where('statut_compte', 1);
     }
 
+    public static function estRoleManager(?string $role): bool
+    {
+        return in_array($role, self::ROLES_MANAGER, true);
+    }
+
+    public function estManager(): bool
+    {
+        return self::estRoleManager($this->role);
+    }
+
+    public function estManagerAdmin(): bool
+    {
+        return $this->role === self::ROLE_MANAGER_ADMIN;
+    }
+
     public static function routeAccueil(?string $role): string
     {
-        return $role === 'manager' ? 'manager.dashboard' : 'dashboard';
+        return self::estRoleManager($role) ? 'manager.dashboard' : 'dashboard';
     }
 
     public function avatarKey(): string
