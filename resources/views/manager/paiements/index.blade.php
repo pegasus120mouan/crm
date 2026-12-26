@@ -84,6 +84,7 @@
             <th>Mode</th>
             <th>Référence</th>
             <th class="text-end">Montant</th>
+            <th>Reçu</th>
             <th></th>
           </tr>
         </thead>
@@ -100,6 +101,11 @@
               <td>{{ $paiement->mode }}</td>
               <td><small>{{ $paiement->reference ?: '—' }}</small></td>
               <td class="text-end fw-medium">{{ $fcfa($paiement->montant) }}</td>
+              <td>
+                <a href="{{ route('manager.recus.show', $paiement) }}" class="btn btn-sm btn-icon btn-outline-primary" title="Voir le reçu">
+                  <i class="icon-base bx bx-receipt"></i>
+                </a>
+              </td>
               <td>
                 @if ($paiement->contrat?->statut !== \App\Models\LocationVente\Contrat::STATUT_RESILIE)
                   <button
@@ -118,7 +124,7 @@
             </tr>
           @empty
             <tr>
-              <td colspan="8" class="text-center py-4">Aucun paiement trouvé</td>
+              <td colspan="9" class="text-center py-4">Aucun paiement trouvé</td>
             </tr>
           @endforelse
         </tbody>

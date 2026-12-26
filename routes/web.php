@@ -88,6 +88,9 @@ Route::middleware('crm.role:manager,manager_admin')->prefix('manager')->name('ma
     Route::get('/paiements', [Manager\PaiementController::class, 'index'])->name('paiements.index');
     Route::post('/paiements', [Manager\PaiementController::class, 'store'])->name('paiements.store');
     Route::delete('/paiements/{paiement}', [Manager\PaiementController::class, 'destroy'])->name('paiements.destroy');
+
+    Route::get('/recus-paiement', [Manager\RecuPaiementController::class, 'index'])->name('recus.index');
+    Route::get('/recus-paiement/{paiement}', [Manager\RecuPaiementController::class, 'show'])->name('recus.show');
 });
 
 Route::middleware('crm.role:commercial')->group(function () {

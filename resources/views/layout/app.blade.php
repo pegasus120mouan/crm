@@ -110,6 +110,12 @@
                 <div class="text-truncate">Paiements</div>
               </a>
             </li>
+            <li class="menu-item {{ request()->routeIs('manager.recus.*') ? 'active' : '' }}">
+              <a href="{{ route('manager.recus.index') }}" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-receipt"></i>
+                <div class="text-truncate">Reçu de paiement</div>
+              </a>
+            </li>
             @else
             <li class="menu-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
               <a href="{{ route('dashboard') }}" class="menu-link">

@@ -56,4 +56,9 @@ class Paiement extends Model
     {
         return $this->belongsTo(Utilisateur::class, 'enregistre_par');
     }
+
+    public function numeroRecu(): string
+    {
+        return 'RP-'.$this->date_paiement->format('Y').'-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
 }
