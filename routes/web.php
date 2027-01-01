@@ -72,6 +72,17 @@ Route::middleware('crm.role:manager,manager_admin')->prefix('manager')->name('ma
     Route::post('/depenses', [Manager\DepenseController::class, 'store'])->name('depenses.store');
     Route::delete('/depenses/{depense}', [Manager\DepenseController::class, 'destroy'])->name('depenses.destroy');
 
+    Route::get('/fonctionnement', [Manager\DepenseFonctionnementController::class, 'index'])->name('fonctionnement.index');
+    Route::get('/fonctionnement/recurrentes', [Manager\DepenseFonctionnementController::class, 'recurrentes'])->name('fonctionnement.recurrentes');
+    Route::get('/fonctionnement/autres', [Manager\DepenseFonctionnementController::class, 'autres'])->name('fonctionnement.autres');
+    Route::post('/fonctionnement', [Manager\DepenseFonctionnementController::class, 'store'])->name('fonctionnement.store');
+    Route::post('/fonctionnement/salaires', [Manager\DepenseFonctionnementController::class, 'storeSalaire'])->name('fonctionnement.salaires.store');
+    Route::put('/fonctionnement/salaires/{salaireFonctionnement}', [Manager\DepenseFonctionnementController::class, 'updateSalaire'])->name('fonctionnement.salaires.update');
+    Route::patch('/fonctionnement/salaires/{salaireFonctionnement}/arreter', [Manager\DepenseFonctionnementController::class, 'arreterSalaire'])->name('fonctionnement.salaires.arreter');
+    Route::patch('/fonctionnement/salaires/{salaireFonctionnement}/paiement', [Manager\DepenseFonctionnementController::class, 'paiementSalaire'])->name('fonctionnement.salaires.paiement');
+    Route::delete('/fonctionnement/salaires/{salaireFonctionnement}', [Manager\DepenseFonctionnementController::class, 'destroySalaire'])->name('fonctionnement.salaires.destroy');
+    Route::delete('/fonctionnement/{depenseFonctionnement}', [Manager\DepenseFonctionnementController::class, 'destroy'])->name('fonctionnement.destroy');
+
     Route::get('/documents', [Manager\MotoDocumentController::class, 'index'])->name('documents.index');
     Route::post('/documents', [Manager\MotoDocumentController::class, 'store'])->name('documents.store');
     Route::get('/documents/{document}/fichier', [Manager\MotoDocumentController::class, 'fichier'])->name('documents.fichier');

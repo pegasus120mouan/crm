@@ -97,6 +97,16 @@ class Utilisateur extends Model
         return in_array($role, self::ROLES_MANAGER, true);
     }
 
+    public function nomComplet(): string
+    {
+        return trim($this->prenoms.' '.$this->nom) ?: (string) $this->login;
+    }
+
+    public function libelleRoleManager(): string
+    {
+        return $this->role === self::ROLE_MANAGER_ADMIN ? 'Manager admin' : 'Manager';
+    }
+
     public function estManager(): bool
     {
         return self::estRoleManager($this->role);

@@ -92,6 +92,24 @@
                 <div class="text-truncate">Dépenses moto</div>
               </a>
             </li>
+            <li class="menu-item {{ request()->routeIs('manager.fonctionnement.*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon tf-icons bx bx-buildings"></i>
+                <div class="text-truncate">Fonctionnement</div>
+              </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('manager.fonctionnement.recurrentes') ? 'active' : '' }}">
+                  <a href="{{ route('manager.fonctionnement.recurrentes') }}" class="menu-link">
+                    <div class="text-truncate">Dépenses récurrentes</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('manager.fonctionnement.autres') ? 'active' : '' }}">
+                  <a href="{{ route('manager.fonctionnement.autres') }}" class="menu-link">
+                    <div class="text-truncate">Autres dépenses</div>
+                  </a>
+                </li>
+              </ul>
+            </li>
             <li class="menu-item {{ request()->routeIs('manager.documents.*') ? 'active' : '' }}">
               <a href="{{ route('manager.documents.index') }}" class="menu-link">
                 <i class="menu-icon tf-icons bx bx-folder"></i>

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\LocationVente\Contrat;
 use App\Models\LocationVente\Depense;
+use App\Models\LocationVente\DepenseFonctionnement;
 use App\Models\LocationVente\Gerant;
 use App\Models\LocationVente\GerantPaiement;
 use App\Models\LocationVente\Immobilisation;
@@ -11,10 +12,12 @@ use App\Models\LocationVente\Livreur;
 use App\Models\LocationVente\Moto;
 use App\Models\LocationVente\MotoPhoto;
 use App\Models\LocationVente\Paiement;
+use App\Models\LocationVente\SalaireFonctionnement;
 use App\Models\LocationVente\TypeMoto;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -57,6 +60,10 @@ class LocationVenteTest extends TestCase
             'database/migrations/2026_11_21_000013_add_marge_to_location_vente_types_moto_table.php',
             'database/migrations/2026_11_21_000014_add_cout_acquisition_to_location_vente_types_moto_table.php',
             'database/migrations/2026_11_21_000015_add_montant_journalier_to_location_vente_types_moto_table.php',
+            'database/migrations/2027_01_01_000016_create_location_vente_depenses_fonctionnement_table.php',
+            'database/migrations/2027_01_01_000017_create_location_vente_salaires_table.php',
+            'database/migrations/2027_01_01_000018_add_utilisateur_id_to_location_vente_salaires_table.php',
+            'database/migrations/2027_01_01_000019_create_location_vente_salaire_paiements_table.php',
         ]]);
     }
 
@@ -1518,6 +1525,161 @@ class LocationVenteTest extends TestCase
         $this->assertSame(420000, $contrat->moto->fresh()->prix_achat);
     }
 
+    public function test_manager_can_record_operating_expenses(): void
+    {
+        $this->asManager()->get(route('manager.fonctionnement.index'))
+            ->assertRedirect(route('manager.fonctionnement.recurrentes'));
+
+        $this->asManager()->get(route('manager.fonctionnement.recurrentes'))
+            ->assertOk()
+            ->assertSee('Fonctionnement')
+            ->assertSee('Dépenses récurrentes')
+            ->assertSee('Autres dépenses')
+            ->assertSee('Salaires');
+
+        $this->asManager()->get(route('manager.fonctionnement.autres'))
+            ->assertOk()
+            ->assertSee('Autres dépenses')
+            ->assertSee('Local')
+            ->assertSee('Internet')
+            ->assertDontSee('Ajouter un salaire');
+
+        $this->asManager()->post(route('manager.fonctionnement.store'), [
+            'categorie' => 'salaire',
+            'date_depense' => '2026-10-03',
+            'montant' => '250 000',
+            'libelle' => 'Salaire octobre',
+        ])->assertSessionHasErrors('categorie');
+
+        $this->asManager()->post(route('manager.fonctionnement.store'), [
+            'categorie' => 'internet',
+            'date_depense' => '2026-10-03',
+            'montant' => '25 000',
+            'libelle' => 'Internet Orange',
+        ])->assertRedirect(route('manager.fonctionnement.autres'));
+
+        $this->assertDatabaseMissing('location_vente_depenses_fonctionnement', [
+            'categorie' => 'salaire',
+            'libelle' => 'Salaire octobre',
+        ]);
+
+        $this->asManager()->get(route('manager.fonctionnement.autres'))
+            ->assertSee('Internet Orange')
+            ->assertSee('25 000')
+            ->assertDontSee('Salaire octobre');
+
+        $depense = DepenseFonctionnement::query()->where('libelle', 'Internet Orange')->firstOrFail();
+        $this->asManager()->delete(route('manager.fonctionnement.destroy', $depense))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('location_vente_depenses_fonctionnement', [
+            'id' => $depense->id,
+        ]);
+    }
+
+    public function test_salaries_are_fixed_monthly_charges(): void
+    {
+        $manager = $this->creerCompteManager('Awa', 'Kone', 'manager');
+        $managerAdmin = $this->creerCompteManager('Marc', 'Admin', 'manager_admin');
+        $commercial = $this->creerCompteManager('Pauline', 'Ouattara', 'commercial');
+
+        $this->asManager()->get(route('manager.fonctionnement.recurrentes'))
+            ->assertSee('Awa Kone — Manager')
+            ->assertSee('Marc Admin — Manager admin')
+            ->assertDontSee('Pauline Ouattara');
+
+        $this->asManager()->post(route('manager.fonctionnement.salaires.store'), [
+            'utilisateur_id' => $commercial,
+            'montant_mensuel' => '120 000',
+            'date_debut' => '2026-10-01',
+        ])->assertSessionHasErrors('utilisateur_id');
+
+        $this->asManager()->post(route('manager.fonctionnement.salaires.store'), [
+            'utilisateur_id' => $manager,
+            'montant_mensuel' => '120 000',
+            'date_debut' => '2026-10-01',
+        ])->assertRedirect(route('manager.fonctionnement.recurrentes'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('location_vente_salaires', [
+            'utilisateur_id' => $manager,
+            'nom' => 'Awa Kone',
+            'fonction' => 'Manager',
+            'montant_mensuel' => 120000,
+            'actif' => 1,
+        ]);
+
+        $this->asManager()->post(route('manager.fonctionnement.salaires.store'), [
+            'utilisateur_id' => $manager,
+            'montant_mensuel' => '90 000',
+            'date_debut' => '2026-10-01',
+        ])->assertSessionHasErrors('utilisateur_id');
+
+        $this->asManager()->get(route('manager.fonctionnement.recurrentes'))
+            ->assertSee('Awa Kone')
+            ->assertSee('120 000')
+            ->assertSee('Total dépenses récurrentes')
+            ->assertSee('Non payé');
+
+        $salaireCree = SalaireFonctionnement::query()->where('utilisateur_id', $manager)->firstOrFail();
+        $this->asManager()->patch(route('manager.fonctionnement.salaires.paiement', $salaireCree), [
+            'paye' => 1,
+        ])->assertRedirect(route('manager.fonctionnement.recurrentes'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('location_vente_salaire_paiements', [
+            'salaire_id' => $salaireCree->id,
+            'paye' => 1,
+        ]);
+
+        $this->asManager()->get(route('manager.fonctionnement.recurrentes'))
+            ->assertSee('Payé');
+
+        Carbon::setTestNow('2026-11-03 10:00:00');
+
+        $this->assertSame(120000, SalaireFonctionnement::montantPourMois(now()));
+        $this->asManager()->get(route('manager.fonctionnement.recurrentes'))
+            ->assertSee('120 000 FCFA')
+            ->assertSee('Non payé');
+
+        $salaire = SalaireFonctionnement::query()->where('utilisateur_id', $manager)->firstOrFail();
+
+        $this->asManager()->put(route('manager.fonctionnement.salaires.update', $salaire), [
+            'utilisateur_id' => $managerAdmin,
+            'montant_mensuel' => '130 000',
+            'date_debut' => '2026-10-01',
+        ])->assertRedirect(route('manager.fonctionnement.recurrentes'));
+
+        $this->assertSame('Marc Admin', $salaire->fresh()->nom);
+        $this->assertSame('Manager admin', $salaire->fresh()->fonction);
+
+        $this->assertSame(130000, $salaire->fresh()->montant_mensuel);
+
+        $this->asManager()->patch(route('manager.fonctionnement.salaires.arreter', $salaire))
+            ->assertRedirect(route('manager.fonctionnement.recurrentes'))
+            ->assertSessionHas('success');
+
+        $this->assertFalse($salaire->fresh()->actif);
+        $this->assertSame('2026-11-03', $salaire->fresh()->date_fin?->toDateString());
+        $this->assertSame(130000, SalaireFonctionnement::montantPourMois(now()));
+
+        Carbon::setTestNow('2026-12-03 10:00:00');
+        $this->assertSame(0, SalaireFonctionnement::montantPourMois(now()));
+
+        $this->asManager()->get(route('manager.fonctionnement.recurrentes'))
+            ->assertSee('Supprimer')
+            ->assertSee('bx-trash', false);
+
+        $this->asManager()->delete(route('manager.fonctionnement.salaires.destroy', $salaire))
+            ->assertRedirect(route('manager.fonctionnement.recurrentes'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('location_vente_salaires', [
+            'id' => $salaire->id,
+        ]);
+    }
+
     public function test_commercial_cannot_access_location_vente(): void
     {
         $this->withSession(['utilisateur' => ['id' => 2, 'login' => 'pauline', 'role' => 'commercial']])
@@ -1529,6 +1691,26 @@ class LocationVenteTest extends TestCase
             ->assertRedirect(route('dashboard'));
 
         $this->withSession(['utilisateur' => ['id' => 2, 'login' => 'pauline', 'role' => 'commercial']])
+            ->get(route('manager.fonctionnement.index'))
+            ->assertRedirect(route('dashboard'));
+
+        $this->withSession(['utilisateur' => ['id' => 2, 'login' => 'pauline', 'role' => 'commercial']])
+            ->get(route('manager.fonctionnement.recurrentes'))
+            ->assertRedirect(route('dashboard'));
+
+        $this->withSession(['utilisateur' => ['id' => 2, 'login' => 'pauline', 'role' => 'commercial']])
+            ->get(route('manager.fonctionnement.autres'))
+            ->assertRedirect(route('dashboard'));
+
+        $this->withSession(['utilisateur' => ['id' => 2, 'login' => 'pauline', 'role' => 'commercial']])
+            ->post(route('manager.fonctionnement.salaires.store'), [
+                'utilisateur_id' => 1,
+                'montant_mensuel' => 100000,
+                'date_debut' => '2026-10-01',
+            ])
+            ->assertRedirect(route('dashboard'));
+
+        $this->withSession(['utilisateur' => ['id' => 2, 'login' => 'pauline', 'role' => 'commercial']])
             ->get(route('manager.types-moto.index'))
             ->assertRedirect(route('dashboard'));
     }
@@ -1536,6 +1718,17 @@ class LocationVenteTest extends TestCase
     private function asManager(): static
     {
         return $this->withSession(['utilisateur' => ['id' => 1, 'nom' => 'Kouassi', 'prenoms' => 'Marc', 'login' => 'marc', 'role' => 'manager']]);
+    }
+
+    private function creerCompteManager(string $prenoms, string $nom, string $role): int
+    {
+        return (int) DB::table('utilisateurs')->insertGetId([
+            'nom' => $nom,
+            'prenoms' => $prenoms,
+            'login' => strtolower($prenoms.'.'.$nom),
+            'role' => $role,
+            'statut_compte' => 1,
+        ]);
     }
 
     /**
